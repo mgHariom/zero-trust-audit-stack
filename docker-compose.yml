@@ -4,8 +4,12 @@ services:
     container_name: audit_nginx
     ports:
       - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    networks:
+      - frontend
     depends_on:
       - api
 
@@ -17,6 +21,11 @@ services:
       POSTGRES_PASSWORD: changeme
       POSTGRES_DB: auditdb
       DB_HOST: db
+    volumes:
+      - ./certs:/certs:ro
+    networks:
+      - frontend
+      - backend
     depends_on:
       db:
         condition: service_healthy
@@ -31,11 +40,20 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - backend
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d auditdb"]
       interval: 5s
       timeout: 3s
       retries: 5
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true
 
 volumes:
   pgdata:
