@@ -8,12 +8,17 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(title="Audit Log Ingestion Service")
 
-DB_URL = (
-	f"postgresql://{os.getenv('POSTGRES_USER', 'postgres')}:"
-	f"{os.getenv('POSTGRES_PASSWORD', 'changeme')}@"
-	f"{os.getenv('DB_HOST', 'db')}:5432/"
-	f"{os.getenv('POSTGRES_DB', 'auditdb')}"
-)
+def read_secret(path: str) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read().strip()
+
+
+DB_USER = os.getenv("DB_USER", "app_user")
+DB_PASS = read_secret(os.getenv("DB_PASSWORD_FILE", "/run/secrets/app_db_password"))
+DB_HOST = os.getenv("DB_HOST", "db")
+DB_NAME = os.getenv("POSTGRES_DB", "auditdb")
+
+DB_URL = f"postgresql://{DB_USER}:{DB_PASS}@{DB_HOST}:5432/{DB_NAME}"
 
 class EventIn(BaseModel):
 	source: str = Field(..., min_length=1, max_length=100)

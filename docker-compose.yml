@@ -18,9 +18,11 @@ services:
     container_name: audit_api
     environment: 
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: changeme
+      POSTGRES_PASSWORD: /run/secrets/app_db_password
       POSTGRES_DB: auditdb
       DB_HOST: db
+    secrets:
+      - app_db_password
     volumes:
       - ./certs:/certs:ro
     networks:
@@ -35,11 +37,15 @@ services:
     container_name: audit_db
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: changeme
+      POSTGRES_PASSWORD: /run/secrets/postgres_password
       POSTGRES_DB: auditdb
+    secrets:
+      - postgres_password
+      - app_db_password
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./db/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/02-init-roles.sh:/docker-entrypoint-initdb.d/02-init-roles.sh:ro
     networks:
       - backend
     healthcheck:
@@ -47,6 +53,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password.txt
+  app_db_password:
+    file: ./secrets/app_db_password.txt
 
 networks:
   frontend:
